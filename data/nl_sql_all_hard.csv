@@ -1,0 +1,204 @@
+﻿nl,sql,difficulty,tags
+"For orders placed between 1993 and 1994, can you show me the top 5 supplier regions (by total revenue) for Brand#11 products that were shipped by air, grouped within each customer region, along with the total revenue generated?","WITH base AS ( SELECT o.o_orderkey, c.c_custkey, rc.r_name AS cust_region, rs.r_name AS supp_region, p.p_partkey, p.p_brand, l.l_extendedprice*(1-l.l_discount) AS rev FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1993-01-01' AND o.o_orderdate < DATE '1995-01-01' AND l.l_shipmode = 'AIR' AND p.p_brand = 'Brand#11' ), roll AS ( SELECT cust_region, supp_region, p_brand, SUM(rev) AS total_rev, RANK() OVER (PARTITION BY cust_region ORDER BY SUM(rev) DESC) AS rnk FROM base GROUP BY cust_region, supp_region, p_brand ) SELECT cust_region, supp_region, p_brand, total_rev FROM roll WHERE rnk <= 5 ORDER BY cust_region, total_rev DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"Which top 3 customers in each region generated the most net revenue in 1994, and what was their rank?","WITH rev_by_cust AS (
+  SELECT
+    r.r_name AS region,
+    c.c_custkey,
+    c.c_name AS customer_name,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+  FROM customer c
+  JOIN nation n  ON n.n_nationkey = c.c_nationkey
+  JOIN region r  ON r.r_regionkey = n.n_regionkey
+  JOIN orders o  ON o.o_custkey = c.c_custkey
+  JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+  WHERE o.o_orderdate >= DATE '1994-01-01'
+    AND o.o_orderdate <  DATE '1995-01-01'
+  GROUP BY r.r_name, c.c_custkey, c.c_name
+),
+ranked AS (
+  SELECT
+    region, c_custkey, customer_name, net_revenue,
+    DENSE_RANK() OVER (PARTITION BY region ORDER BY net_revenue DESC) AS region_rank
+  FROM rev_by_cust
+)
+SELECT region, c_custkey, customer_name, net_revenue, region_rank
+FROM ranked
+WHERE region_rank <= 3
+ORDER BY region, region_rank, net_revenue DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"For each supplier nation, what’s the on-time shipping rate and how many line items were shipped in 1996?","SELECT
+  n.n_name AS supplier_nation,
+  COUNT(*) AS lineitems,
+  SUM(CASE WHEN l.l_receiptdate <= l.l_commitdate THEN 1 ELSE 0 END) AS ontime_items,
+  ROUND(100.0 * SUM(CASE WHEN l.l_receiptdate <= l.l_commitdate THEN 1 ELSE 0 END) / COUNT(*), 2) AS ontime_pct
+FROM lineitem l
+JOIN supplier s ON s.s_suppkey = l.l_suppkey
+JOIN nation n   ON n.n_nationkey = s.s_nationkey
+JOIN orders o   ON o.o_orderkey = l.l_orderkey
+WHERE o.o_orderdate >= DATE '1996-01-01'
+  AND o.o_orderdate <  DATE '1997-01-01'
+GROUP BY n.n_name
+ORDER BY ontime_pct DESC, lineitems DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+How did net revenue change year-over-year for each customer region from 1993 to 1997?,"WITH yearly AS (
+  SELECT
+    r.r_name AS region,
+    EXTRACT(YEAR FROM o.o_orderdate)::int AS yr,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+  FROM orders o
+  JOIN customer c ON c.c_custkey = o.o_custkey
+  JOIN nation n   ON n.n_nationkey = c.c_nationkey
+  JOIN region r   ON r.r_regionkey = n.n_regionkey
+  JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+  WHERE o.o_orderdate >= DATE '1993-01-01'
+    AND o.o_orderdate <  DATE '1998-01-01'
+  GROUP BY r.r_name, EXTRACT(YEAR FROM o.o_orderdate)::int
+)
+SELECT
+  region,
+  yr,
+  net_revenue,
+  net_revenue - LAG(net_revenue) OVER (PARTITION BY region ORDER BY yr) AS yoy_change
+FROM yearly
+ORDER BY region, yr;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"For each part brand, who is the cheapest supplier (by supply cost), and what’s the cost?","WITH ps_enriched AS (
+  SELECT
+    p.p_brand,
+    p.p_partkey,
+    s.s_suppkey,
+    s.s_name AS supplier_name,
+    n.n_name AS supplier_nation,
+    ps.ps_supplycost
+  FROM partsupp ps
+  JOIN part p     ON p.p_partkey = ps.ps_partkey
+  JOIN supplier s ON s.s_suppkey = ps.ps_suppkey
+  JOIN nation n   ON n.n_nationkey = s.s_nationkey
+),
+ranked AS (
+  SELECT
+    p_brand, p_partkey, s_suppkey, supplier_name, supplier_nation, ps_supplycost,
+    ROW_NUMBER() OVER (PARTITION BY p_partkey ORDER BY ps_supplycost ASC, s_suppkey) AS rn
+  FROM ps_enriched
+)
+SELECT p_brand, p_partkey, supplier_name, supplier_nation, ps_supplycost
+FROM ranked
+WHERE rn = 1
+ORDER BY p_brand, p_partkey;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"Within each market segment, what fraction of net revenue came from each customer region in 1995?","WITH seg_reg AS (
+  SELECT
+    c.c_mktsegment AS mktsegment,
+    r.r_name AS region,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+  FROM customer c
+  JOIN nation n   ON n.n_nationkey = c.c_nationkey
+  JOIN region r   ON r.r_regionkey = n.n_regionkey
+  JOIN orders o   ON o.o_custkey = c.c_custkey
+  JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+  WHERE o.o_orderdate >= DATE '1995-01-01'
+    AND o.o_orderdate <  DATE '1996-01-01'
+  GROUP BY c.c_mktsegment, r.r_name
+),
+tot AS (
+  SELECT mktsegment, SUM(net_revenue) AS seg_total
+  FROM seg_reg
+  GROUP BY mktsegment
+)
+SELECT
+  sr.mktsegment,
+  sr.region,
+  sr.net_revenue,
+  ROUND(sr.net_revenue / NULLIF(t.seg_total, 0), 6) AS revenue_share
+FROM seg_reg sr
+JOIN tot t USING (mktsegment)
+ORDER BY sr.mktsegment, revenue_share DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+Which supplier + ship mode combinations have the worst late-delivery rate in 1994 (minimum 500 items)?,"SELECT
+  s.s_name AS supplier_name,
+  l.l_shipmode,
+  COUNT(*) AS items,
+  SUM(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 ELSE 0 END) AS late_items,
+  ROUND(100.0 * SUM(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 ELSE 0 END) / COUNT(*), 2) AS late_pct
+FROM lineitem l
+JOIN supplier s ON s.s_suppkey = l.l_suppkey
+JOIN orders o   ON o.o_orderkey = l.l_orderkey
+WHERE o.o_orderdate >= DATE '1994-01-01'
+  AND o.o_orderdate <  DATE '1995-01-01'
+GROUP BY s.s_name, l.l_shipmode
+HAVING COUNT(*) >= 500
+ORDER BY late_pct DESC, items DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"Which customers placed orders in 1994 but placed no orders in 1995, and what was their 1994 net revenue?","WITH rev_1994 AS (
+  SELECT
+    c.c_custkey,
+    c.c_name AS customer_name,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue_1994
+  FROM customer c
+  JOIN orders o   ON o.o_custkey = c.c_custkey
+  JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+  WHERE o.o_orderdate >= DATE '1994-01-01'
+    AND o.o_orderdate <  DATE '1995-01-01'
+  GROUP BY c.c_custkey, c.c_name
+),
+cust_1995 AS (
+  SELECT DISTINCT o.o_custkey AS c_custkey
+  FROM orders o
+  WHERE o.o_orderdate >= DATE '1995-01-01'
+    AND o.o_orderdate <  DATE '1996-01-01'
+)
+SELECT r.c_custkey, r.customer_name, r.net_revenue_1994
+FROM rev_1994 r
+LEFT JOIN cust_1995 y ON y.c_custkey = r.c_custkey
+WHERE y.c_custkey IS NULL
+ORDER BY r.net_revenue_1994 DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"In each market segment, what are the top 2 brands by net revenue in 1996?","WITH seg_brand AS (
+  SELECT
+    c.c_mktsegment AS mktsegment,
+    p.p_brand,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+  FROM customer c
+  JOIN orders o   ON o.o_custkey = c.c_custkey
+  JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+  JOIN part p     ON p.p_partkey = l.l_partkey
+  WHERE o.o_orderdate >= DATE '1996-01-01'
+    AND o.o_orderdate <  DATE '1997-01-01'
+  GROUP BY c.c_mktsegment, p.p_brand
+),
+ranked AS (
+  SELECT
+    mktsegment, p_brand, net_revenue,
+    DENSE_RANK() OVER (PARTITION BY mktsegment ORDER BY net_revenue DESC) AS rnk
+  FROM seg_brand
+)
+SELECT mktsegment, p_brand, net_revenue, rnk
+FROM ranked
+WHERE rnk <= 2
+ORDER BY mktsegment, rnk, net_revenue DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range
+"For each supplier, which customer region accounts for the largest share of their net revenue in 1993, and what is that share?","WITH sup_reg AS (
+  SELECT
+    s.s_suppkey,
+    s.s_name AS supplier_name,
+    r.r_name AS customer_region,
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+  FROM supplier s
+  JOIN lineitem l ON l.l_suppkey = s.s_suppkey
+  JOIN orders o   ON o.o_orderkey = l.l_orderkey
+  JOIN customer c ON c.c_custkey = o.o_custkey
+  JOIN nation n   ON n.n_nationkey = c.c_nationkey
+  JOIN region r   ON r.r_regionkey = n.n_regionkey
+  WHERE o.o_orderdate >= DATE '1993-01-01'
+    AND o.o_orderdate <  DATE '1994-01-01'
+  GROUP BY s.s_suppkey, s.s_name, r.r_name
+),
+sup_tot AS (
+  SELECT s_suppkey, SUM(net_revenue) AS total_rev
+  FROM sup_reg
+  GROUP BY s_suppkey
+),
+ranked AS (
+  SELECT
+    sr.s_suppkey, sr.supplier_name, sr.customer_region, sr.net_revenue,
+    ROUND(sr.net_revenue / NULLIF(st.total_rev, 0), 6) AS region_share,
+    ROW_NUMBER() OVER (PARTITION BY sr.s_suppkey ORDER BY sr.net_revenue DESC) AS rn
+  FROM sup_reg sr
+  JOIN sup_tot st ON st.s_suppkey = sr.s_suppkey
+)
+SELECT s_suppkey, supplier_name, customer_region, net_revenue, region_share
+FROM ranked
+WHERE rn = 1
+ORDER BY region_share DESC, net_revenue DESC;",hard,deep-join|window|rank|topk|brand|shipmode|time-range

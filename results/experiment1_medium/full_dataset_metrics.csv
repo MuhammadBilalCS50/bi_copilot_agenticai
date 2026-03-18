@@ -1,0 +1,2 @@
+execution_accuracy,value_accuracy_tau,pass_at_k,latency_tft_ms_median,latency_tft_ms_p90,latency_tfr_ms_median,latency_tfr_ms_p90
+1.0,0.4,0.0,20282.323598861694,30301.63974761963,2442.950487136841,6937.908029556274

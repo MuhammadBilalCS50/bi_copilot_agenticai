@@ -1,0 +1,2 @@
+va_flags,execution_accuracy,value_accuracy_tau,pass_at_k,latency_tft_ms_median,latency_tft_ms_p90,latency_tfr_ms_median,latency_tfr_ms_p90
+"[1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1]",1.0,0.6,0.4666666666666667,12119.38190460205,22602.938580513004,171.59712314605713,627.3092746734624

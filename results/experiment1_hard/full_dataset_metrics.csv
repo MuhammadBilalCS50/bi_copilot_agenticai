@@ -1,0 +1,2 @@
+execution_accuracy,answer_set_exact_match,value_accuracy_tau,set_f1_mean,pass_at_k,latency_tft_ms_median,latency_tft_ms_p90,latency_tfr_ms_median,latency_tfr_ms_p90
+1.0,0.0,0.3333333333333333,0.0,0.0,35602.93984413147,43377.91202068328,1040.17174243927,2367.6272630691506

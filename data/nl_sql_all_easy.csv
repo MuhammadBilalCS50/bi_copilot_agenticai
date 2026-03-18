@@ -1,0 +1,85 @@
+﻿nl,sql,difficulty,tags
+Can you tell me how many individual order line items were sold in the year 1993,SELECT COUNT(*) AS total_rows FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1993-01-01' AND o.o_orderdate < DATE '1994-01-01';,easy,deep-join|aggregate|time-vague
+"Between 1993 and 96, how many individual order line items were sold",SELECT COUNT(*) AS total_rows FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1993-01-01' AND o.o_orderdate < DATE '1997-01-01';,easy,deep-join|aggregate|time-vague
+Give me total quantity of all items placed in orders recorded between 1993 and 1995,SELECT SUM(l.l_quantity) AS total_qty FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1992-01-01' AND o.o_orderdate < DATE '1996-01-01';,easy,deep-join|sum|time-vague
+"Give me total revenue generated between the year 1994 and 1998, exclude 1998",SELECT SUM(l.l_extendedprice*(1-l.l_discount)) AS revenue FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1994-01-01' AND o.o_orderdate < DATE '1998-01-01';,easy,deep-join|revenue|time-vague
+Give me total revenue generated before 1997,SELECT SUM(l.l_extendedprice*(1-l.l_discount)) AS revenue FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate < DATE '1997-01-01';,easy,deep-join|revenue|time-vague
+What's the average discount given on all items ordered from 1993 onwards,SELECT AVG(l.l_discount) AS avg_discount FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey WHERE o.o_orderdate >= DATE '1993-01-01';,easy,deep-join|avg|time-vague
+Give me total number of orders placed,SELECT COUNT(*) AS total_rows FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey;,easy,deep-join|count|no-time-filter
+Give me total quantity of all items in all the orders present in the record,SELECT SUM(l.l_quantity) AS total_qty FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey;,easy,deep-join|sum|no-time-filter
+What is the total revenue we are able to make by selling all items in all orders,SELECT SUM(l.l_extendedprice*(1-l.l_discount)) AS revenue FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey;,easy,deep-join|revenue|no-time-filter
+Can you give me average dicount we have given on the items,SELECT AVG(l.l_discount) AS avg_discount FROM orders o JOIN customer c ON c.c_custkey = o.o_custkey JOIN nation nc ON nc.n_nationkey = c.c_nationkey JOIN region rc ON rc.r_regionkey = nc.n_regionkey JOIN lineitem l ON l.l_orderkey = o.o_orderkey JOIN supplier s ON s.s_suppkey = l.l_suppkey JOIN nation ns ON ns.n_nationkey = s.s_nationkey JOIN region rs ON rs.r_regionkey = ns.n_regionkey JOIN part p ON p.p_partkey = l.l_partkey JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey;,easy,deep-join|avg|no-time-filter
+Provide me orders count for the MACHINERY market segment in the year 1993.,"SELECT COUNT(*) AS orders
+FROM orders o
+JOIN customer c ON c.c_custkey = o.o_custkey
+WHERE c.c_mktsegment = 'MACHINERY'
+  AND o.o_orderdate >= DATE '1993-01-01' AND o.o_orderdate < DATE '1994-01-01'",easy,deep-join|count|time-filter
+What are top 5 nations by average supplier account balance.,"SELECT n.n_name AS nation, AVG(s.s_acctbal) AS avg_balance
+FROM supplier s
+JOIN nation n ON n.n_nationkey = s.s_nationkey
+GROUP BY n.n_name
+ORDER BY avg_balance DESC
+LIMIT 5",easy,deep-join|count|time-filter
+What are top 10 customers by total spend between 1992 and 1994.,"SELECT c.c_custkey, c.c_name, SUM(l.l_extendedprice * (1 - l.l_discount)) AS spend
+FROM customer c
+JOIN orders o ON o.o_custkey = c.c_custkey
+JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+WHERE o.o_orderdate >= DATE '1992-01-01' AND o.o_orderdate < DATE '1995-01-01'
+GROUP BY c.c_custkey, c.c_name
+ORDER BY spend DESC
+LIMIT 10",easy,deep-join|revenue|time-filter
+What are top 10 parts by average margin between 1994 and 1998.,"SELECT p.p_partkey, p.p_name,
+       AVG((l.l_extendedprice * (1 - l.l_discount)) - ps.ps_supplycost * l.l_quantity) AS avg_margin
+FROM lineitem l
+JOIN part p ON p.p_partkey = l.l_partkey
+JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey
+WHERE l.l_shipdate >= DATE '1994-01-01' AND l.l_shipdate < DATE '1999-01-01'
+GROUP BY p.p_partkey, p.p_name
+ORDER BY avg_margin DESC
+LIMIT 10",easy,deep-join|revenue|time-filter
+Rank suppliers by sales revenue with shipments in 1998 and return top 10.,"WITH srev AS (
+  SELECT s.s_suppkey, s.s_name,
+         SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue
+  FROM supplier s
+  JOIN lineitem l ON l.l_suppkey = s.s_suppkey
+  WHERE l.l_shipdate >= DATE '1998-01-01' AND l.l_shipdate < DATE '1999-01-01'
+  GROUP BY s.s_suppkey, s.s_name
+)
+SELECT s_name, revenue
+FROM (
+  SELECT s_name, revenue, RANK() OVER (ORDER BY revenue DESC) AS rnk
+  FROM srev
+) x
+WHERE rnk <= 10
+ORDER BY revenue DESC",easy,deep-join|sum|time-filter
+What are top 15 nations by average supplier account balance.,"SELECT n.n_name AS nation, AVG(s.s_acctbal) AS avg_balance
+FROM supplier s
+JOIN nation n ON n.n_nationkey = s.s_nationkey
+GROUP BY n.n_name
+ORDER BY avg_balance DESC
+LIMIT 15",easy,deep-join|sum|time-filter
+What's Supplier fill rate in 1996: average on-time shipment ratio.,"SELECT s.s_suppkey, s.s_name,
+       AVG(CASE WHEN l_receiptdate >= l_shipdate THEN 1.0 ELSE 0.0 END) AS ontime_ratio
+FROM supplier s
+JOIN lineitem l ON l.l_suppkey = s.s_suppkey
+WHERE l.l_shipdate >= DATE '1996-01-01' AND l.l_shipdate < DATE '1997-01-01'
+GROUP BY s.s_suppkey, s.s_name
+ORDER BY ontime_ratio DESC",easy,deep-join|count|time-filter
+Give me count of total orders by customers in the ASIA region.,"SELECT r.r_name, COUNT(*) AS orders
+FROM orders o
+JOIN customer c ON c.c_custkey = o.o_custkey
+JOIN nation n ON n.n_nationkey = c.c_nationkey
+JOIN region r ON r.r_regionkey = n.n_regionkey
+WHERE r.r_name = 'ASIA'
+GROUP BY r.r_name",easy,deep-join|count|time-filter
+What was average available quantity and supply cost for parts with container type SM PACK.,"SELECT AVG(ps.ps_availqty) AS avg_qty, AVG(ps.ps_supplycost) AS avg_supplycost
+FROM partsupp ps
+JOIN part p ON p.p_partkey = ps.ps_partkey
+WHERE p.p_container = 'SM PACK'",easy,deep-join|count|no-time-filter
+What is total supply cost per region for all suppliers in the ASIA region.,"SELECT r.r_name AS region, SUM(ps.ps_supplycost * ps.ps_availqty) AS total_supply_cost
+FROM partsupp ps
+JOIN supplier s ON s.s_suppkey = ps.ps_suppkey
+JOIN nation n ON n.n_nationkey = s.s_nationkey
+JOIN region r ON r.r_regionkey = n.n_regionkey
+WHERE r.r_name = 'ASIA'
+GROUP BY r.r_name",easy,deep-join|count|no-time-filter
